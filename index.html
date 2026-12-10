@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eef3f8">
+<title>Zelftest – Morele ontwikkeling volgens Kohlberg</title>
+<style>
+:root{
+  --bg:#f2f5f9;--surface:#fff;--ink:#243247;--muted:#65748a;--line:#dce4ee;
+  --blue:#416b9a;--blue-dark:#2f527a;--blue-soft:#eaf1f8;
+  --green:#23734e;--green-bg:#e8f5ed;--red:#a83f3f;--red-bg:#fff0ef;
+  --gold:#a46b13;--gold-bg:#fff6e5;--shadow:0 12px 32px rgba(37,57,82,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#edf3f8 0,#f6f8fb 260px,var(--bg) 100%);color:var(--ink);font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select{font:inherit}
+.wrap{width:min(900px,calc(100% - 32px));margin:0 auto;padding:30px 0 56px}
+header{margin-bottom:22px}
+.eyebrow{font-size:.78rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--blue)}
+h1{font-size:clamp(1.7rem,4vw,2.45rem);line-height:1.15;margin:7px 0 9px}
+.intro{color:var(--muted);max-width:690px;margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:clamp(18px,4vw,30px)}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px;color:var(--muted);font-size:.9rem}
+.progress{height:8px;background:#e8edf3;border-radius:20px;overflow:hidden;margin-bottom:24px}
+.progress span{display:block;height:100%;width:0;background:var(--blue);border-radius:20px;transition:width .25s}
+.tag{display:inline-flex;align-items:center;background:var(--blue-soft);color:var(--blue-dark);font-weight:750;font-size:.78rem;padding:5px 10px;border-radius:30px;margin-bottom:12px}
+h2{font-size:clamp(1.2rem,3vw,1.55rem);line-height:1.35;margin:0 0 18px}
+.answers{display:grid;gap:10px}
+.option{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:13px;padding:13px 15px;cursor:pointer;transition:.15s;background:#fff}
+.option:hover{border-color:#9bb4ce;background:#f9fbfd}
+.option:has(input:checked){border-color:var(--blue);background:var(--blue-soft)}
+.option input{accent-color:var(--blue);margin-top:5px;flex:0 0 auto}
+.option span{flex:1}
+.statement{background:#f6f8fb;border-left:4px solid #9bb4ce;padding:15px 17px;border-radius:0 12px 12px 0;margin:0 0 18px;font-weight:600}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}
+button{border:0;border-radius:11px;padding:11px 18px;font-weight:750;cursor:pointer;transition:.15s}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a9c5e2;outline-offset:2px}
+.primary{background:var(--blue);color:white}.primary:hover{background:var(--blue-dark)}
+.secondary{background:#edf1f5;color:#35465c}.secondary:hover{background:#e2e8ef}
+button:disabled{opacity:.45;cursor:not-allowed}
+.feedback{margin-top:18px;border-radius:13px;padding:14px 16px}
+.feedback.good{background:var(--green-bg);color:#175b3b;border:1px solid #b9dfc9}
+.feedback.bad{background:var(--red-bg);color:#8e3030;border:1px solid #f0c4c0}
+.feedback strong{display:block;margin-bottom:3px}
+.error{color:var(--red);font-weight:650;margin-top:12px}
+.match-list{display:grid;gap:12px}
+.match-row{display:grid;grid-template-columns:1fr 1.15fr;gap:12px;align-items:center}
+.match-term{background:#f2f5f8;border-radius:11px;padding:12px 14px;font-weight:700}
+select{width:100%;min-width:0;border:1.5px solid var(--line);border-radius:11px;background:white;padding:11px 12px;color:var(--ink)}
+.small{font-size:.88rem;color:var(--muted)}
+.result{text-align:center}
+.score{font-size:clamp(2.6rem,9vw,4.2rem);font-weight:850;line-height:1.1;color:var(--blue);margin:10px 0}
+.result h2{margin-bottom:8px}
+.result p{color:var(--muted)}
+.review{margin-top:24px;text-align:left;border-top:1px solid var(--line);padding-top:18px}
+.review-item{padding:11px 0;border-bottom:1px solid #edf0f4}
+.review-item b{display:block}
+.hidden{display:none!important}
+footer{text-align:center;color:#8290a1;font-size:.8rem;margin-top:18px}
+@media(max-width:560px){
+ .wrap{width:min(100% - 20px,900px);padding-top:20px}
+ .panel{border-radius:16px;padding:18px 15px}
+ .match-row{grid-template-columns:1fr;gap:6px}
+ .actions{align-items:stretch}.actions button{flex:1}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+  <div class="eyebrow">Studeren · zelftest</div>
+  <h1>Morele ontwikkeling volgens Kohlberg</h1>
+  <p class="intro">Test je kennis over de drie niveaus en zes fasen. Beantwoord elke vraag en dien ze in om meteen feedback te krijgen.</p>
+</header>
+<section class="panel" id="quiz" aria-live="polite">
+  <div class="topline"><span id="counter">Vraag 1 van 15</span><span id="score-live">0 juist</span></div>
+  <div class="progress"><span id="progress"></span></div>
+  <div id="question-area"></div>
+  <div class="error" id="error" role="alert"></div>
+  <div class="actions">
+    <button class="secondary" id="restart" type="button">Opnieuw beginnen</button>
+    <button class="secondary hidden" id="previous" type="button">Vorige vraag</button>
+    <button class="primary" id="submit" type="button">Antwoord indienen</button>
+    <button class="primary hidden" id="next" type="button">Volgende vraag</button>
+  </div>
+</section>
+<section class="panel result hidden" id="result" aria-live="polite"></section>
+<footer>Zelftest op basis van de aangeleverde leerstof · Geen antwoorden worden online opgeslagen.</footer>
+</main>
+<script>
+const questions = [
+ {type:"Meerkeuze",q:"Wat staat centraal bij het pre-conventionele niveau?",opts:["De regels en verwachtingen van de samenleving","Het eigen 'ik' en de mogelijke individuele gevolgen","Universele ethische principes","Het welzijn van de volledige gemeenschap"],a:1,why:"Op niveau 1 staat het 'ik' centraal. Straf vermijden en beloning krijgen spelen een belangrijke rol."},
+ {type:"Waar / niet waar",q:"In fase 1 volgt iemand de regels vooral omdat hij of zij straf wil vermijden.",a:true,why:"Juist. Gehoorzaamheid en het vermijden van straf zijn kenmerkend voor fase 1."},
+ {type:"Meerkeuze",q:"Een kind ruimt zijn kamer op omdat het anders geen schermtijd krijgt. Welke fase past hierbij?",opts:["Fase 1: Gehoorzaamheid en vermijden van straf","Fase 2: Individualisme en voordeel zoeken","Fase 3: Goedkeuring nastreven","Fase 4: Autoriteit en wetten navolgen"],a:0,why:"Het kind doet het om een negatieve consequentie te vermijden. Dat past bij fase 1."},
+ {type:"Meerkeuze",q:"Wat typeert fase 2?",opts:["Handelen volgens universele waarden","Goed gedrag tonen om goedkeuring van de groep te krijgen","Goed gedrag wordt beloond en kan dus bespeeld worden","Regels volgen vanuit plichtsgevoel"],a:2,why:"In fase 2 zoekt men individualistisch voordeel en kan goed gedrag als middel voor beloning worden ingezet."},
+ {type:"Waar / niet waar",q:"Op niveau 2 wordt gedrag gekoppeld aan afspraken, wetten en verwachtingen van de omgeving.",a:true,why:"Juist. Het conventionele niveau houdt rekening met de omgeving en het grotere geheel."},
+ {type:"Meerkeuze",q:"Iemand kiest iets omdat vrienden en familie dat als goed gedrag zien. Welke fase is dit?",opts:["Fase 2","Fase 3","Fase 5","Fase 6"],a:1,why:"Fase 3 draait om goedkeuring nastreven en interpersoonlijke relaties."},
+ {type:"Meerkeuze",q:"Welke vraag past het best bij fase 3?",opts:["Wat levert het mij op?","Hoe vermijd ik straf?","Wat is goed voor de groep of gemeenschap?","Welke universele waarde geldt altijd?"],a:2,why:"In fase 3 spelen de groep, de gemeenschap en de omgeving een centrale rol."},
+ {type:"Waar / niet waar",q:"In fase 4 worden regels gevolgd omdat ze goed zijn en omdat men de sociale orde wil bewaren.",a:true,why:"Juist. Fase 4 gaat over autoriteit, wetten en sociale orde, vaak vanuit plichtsgevoel."},
+ {type:"Meerkeuze",q:"Wat is kenmerkend voor het postconventionele niveau?",opts:["Angst voor straf bepaalt het gedrag","De omgeving bepaalt volledig wat goed en fout is","Een eigen verantwoordelijkheid en geweten spelen een rol","Alleen beloningen bepalen het gedrag"],a:2,why:"Op niveau 3 ontstaat een eigen verantwoordelijkheid en worden beslissingen niet enkel door straf, beloning of plicht bepaald."},
+ {type:"Waar / niet waar",q:"Volgens fase 5 kunnen wetten en afspraken veranderen wanneer ze niet langer goed of rechtvaardig zijn.",a:true,why:"Juist. In fase 5 worden wetten en conventies kritisch bekeken en kunnen ze worden aangepast of verbeterd."},
+ {type:"Meerkeuze",q:"Wat betekent 'sociaal contract' in fase 5 volgens de leerstof?",opts:["Iedereen moet altijd dezelfde mening hebben","Afspraken respecteren, maar ook eigen waarden en rechten meewegen","Regels volgen om straf te vermijden","Alleen doen wat de groep goedkeurt"],a:1,why:"Fase 5 combineert respect voor afspraken met een kritische blik op regels, waarden en rechten."},
+ {type:"Waar / niet waar",q:"In fase 6 handelt iemand volgens het persoonlijk gevormde geweten en universele ethische principes.",a:true,why:"Juist. Het persoonlijke geweten staat in functie van universele waarden."},
+ {type:"Meerkeuze",q:"Wat is volgens de tekst een moeilijkheid bij fase 6?",opts:["Er zijn te veel beloningen","Je kijkt vooral naar de regels van de groep","Het is moeilijk om het in de praktijk te zetten omdat je naar jezelf moet kijken","Je mag geen eigen principes hebben"],a:2,why:"De tekst benadrukt dat fase 6 moeilijk in de praktijk te zetten is omdat je naar jezelf dient te kijken."},
+ {type:"Verbinding",q:"Verbind elke fase met de juiste omschrijving.",pairs:[
+  ["Fase 1","Gehoorzaamheid en vermijden van straf"],
+  ["Fase 2","Individualisme en voordeel zoeken"],
+  ["Fase 3","Goedkeuring nastreven en interpersoonlijke relaties"],
+  ["Fase 4","Autoriteit, wetten en sociale orde bewaren"],
+  ["Fase 5","Sociaal contract en eigen waarden bepalen"],
+  ["Fase 6","Eigen geweten en universele ethische principes"]
+ ],why:"De zes fasen horen bij de omschrijvingen zoals ze in de leerstof worden uitgelegd."},
+ {type:"Verbinding",q:"Verbind elk niveau met de juiste kern.",pairs:[
+  ["Niveau 1: pre-conventioneel","Het 'ik', straf en beloning"],
+  ["Niveau 2: conventioneel","Afspraken, wetten en de omgeving"],
+  ["Niveau 3: postconventioneel","Eigen verantwoordelijkheid en geweten"]
+ ],why:"De drie niveaus verschillen in wat de basis vormt voor morele beslissingen."}
+];
+
+let index=0, correct=0, locked=false, history=[], savedAnswers=[];
+const area=document.getElementById("question-area"), errorBox=document.getElementById("error");
+const submitBtn=document.getElementById("submit"), nextBtn=document.getElementById("next");
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){
+ locked=false;errorBox.textContent="";submitBtn.classList.remove("hidden");nextBtn.classList.add("hidden");
+ document.getElementById("previous").classList.toggle("hidden",index===0);
+ const q=questions[index];
+ document.getElementById("counter").textContent=`Vraag ${index+1} van ${questions.length}`;
+ document.getElementById("score-live").textContent=`${history.length} beantwoord`;
+ document.getElementById("progress").style.width=`${index/questions.length*100}%`;
+ let content=`<div class="tag">${escapeHtml(q.type)}</div><h2>${escapeHtml(q.q)}</h2>`;
+ if(q.type==="Meerkeuze"){
+  content+=`<div class="answers">${q.opts.map((o,i)=>`<label class="option"><input type="radio" name="answer" value="${i}"><span>${escapeHtml(o)}</span></label>`).join("")}</div>`;
+ }else if(q.type==="Waar / niet waar"){
+  content+=`<p class="statement">${escapeHtml(q.q)}</p><div class="answers">
+   <label class="option"><input type="radio" name="answer" value="true"><span>Waar</span></label>
+   <label class="option"><input type="radio" name="answer" value="false"><span>Niet waar</span></label></div>`;
+ }else{
+  content+=`<p class="small">Kies bij elke fase de omschrijving die erbij past. Elke omschrijving mag één keer gebruikt worden.</p><div class="match-list">`;
+  let opts=q.pairs.map((p,j)=>({text:p[1],value:j}));
+  // Alleen bij de oefening met de zes fasen worden de omschrijvingen geschud.
+  if(q.pairs.length===6){
+   for(let i=opts.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [opts[i],opts[j]]=[opts[j],opts[i]];
+   }
+  }
+  q.pairs.forEach((p,i)=>{content+=`<div class="match-row"><div class="match-term">${escapeHtml(p[0])}</div><select name="match-${i}" aria-label="Omschrijving voor ${escapeHtml(p[0])}"><option value="">-- Kies een omschrijving --</option>${opts.map(o=>`<option value="${o.value}">${escapeHtml(o.text)}</option>`).join("")}</select></div>`;});
+  content+="</div>";
+ }
+ area.innerHTML=content;
+ const saved=savedAnswers[index];
+ if(saved!==undefined){
+  if(q.type==="Verbinding"){
+   saved.forEach((v,i)=>{const el=area.querySelector(`[name="match-${i}"]`);if(el)el.value=String(v);});
+  }else{
+   const el=area.querySelector(`input[name="answer"][value="${String(saved)}"]`);
+   if(el)el.checked=true;
+  }
+  area.querySelectorAll("input,select").forEach(el=>el.disabled=true);
+  locked=true;submitBtn.classList.add("hidden");nextBtn.classList.remove("hidden");
+  nextBtn.textContent=index===questions.length-1?"Bekijk resultaat":"Volgende vraag";
+ }
+}
+function selectedAnswer(q){
+ if(q.type==="Meerkeuze"){const v=document.querySelector('input[name="answer"]:checked');return v?Number(v.value):null;}
+ if(q.type==="Waar / niet waar"){const v=document.querySelector('input[name="answer"]:checked');return v?v.value==="true":null;}
+ return q.pairs.map((_,i)=>{const el=document.querySelector(`[name="match-${i}"]`);return el.value===""?null:Number(el.value);});
+}
+function submit(){
+ if(locked)return;
+ const q=questions[index], answer=selectedAnswer(q);
+ if(answer===null || (Array.isArray(answer)&&answer.some(v=>v===null))){errorBox.textContent="Vul eerst alle onderdelen van deze vraag in.";return;}
+ if(Array.isArray(answer)&&new Set(answer).size!==answer.length){errorBox.textContent="Gebruik elke omschrijving maar één keer. Controleer je verbindingen.";return;}
+ let isCorrect=false, userAnswer="", correctAnswer="";
+ if(q.type==="Meerkeuze"){
+  isCorrect=answer===q.a;
+  userAnswer=q.opts[answer];
+  correctAnswer=q.opts[q.a];
+ }else if(q.type==="Waar / niet waar"){
+  isCorrect=answer===q.a;
+  userAnswer=answer?"Waar":"Niet waar";
+  correctAnswer=q.a?"Waar":"Niet waar";
+ }else{
+  isCorrect=answer.every((v,i)=>v===i);
+  userAnswer=q.pairs.map((p,i)=>`${p[0]} → ${q.pairs[answer[i]][1]}`).join("; ");
+  correctAnswer=q.pairs.map(p=>`${p[0]} → ${p[1]}`).join("; ");
+ }
+ if(isCorrect)correct++;
+ history.push({question:q.q,correct:isCorrect,explanation:q.why,userAnswer,correctAnswer,type:q.type});
+ savedAnswers[index]=answer;
+ locked=true;
+ document.querySelectorAll("input,select").forEach(el=>el.disabled=true);
+ document.getElementById("score-live").textContent=`${history.length} beantwoord`;
+ submitBtn.classList.add("hidden");nextBtn.classList.remove("hidden");
+ nextBtn.textContent=index===questions.length-1?"Bekijk resultaat":"Volgende vraag";
+}
+function finish(){
+ document.getElementById("quiz").classList.add("hidden");
+ const pct=Math.round(correct/questions.length*100);
+ const result=document.getElementById("result");result.classList.remove("hidden");
+ let message=pct>=80?"Sterk gewerkt! Je beheerst de leerstof goed.":pct>=60?"Goed op weg. Bekijk vooral de vragen die je fout had.":"Neem de leerstof nog eens door en probeer daarna opnieuw.";
+ result.innerHTML=`<div class="tag">Zelftest afgerond</div><h2>Jouw resultaat</h2><div class="score">${correct}/${questions.length}</div><p><strong>${pct}% juist</strong> · ${escapeHtml(message)}</p><button class="primary" id="again" type="button">Opnieuw oefenen</button><div class="review"><h2>Uitgebreide feedback per vraag</h2><p class="small">Hieronder vind je al je antwoorden, de juiste antwoorden en een korte uitleg.</p>${history.map((h,i)=>`<div class="review-item"><b>${i+1}. ${escapeHtml(h.question)} <span style="color:${h.correct?"#23734e":"#a83f3f"}">${h.correct?"— Juist":"— Fout"}</span></b><p class="small"><strong>Jouw antwoord:</strong> ${escapeHtml(h.userAnswer)}</p><p class="small"><strong>Juiste antwoord:</strong> ${escapeHtml(h.correctAnswer)}</p><p class="small"><strong>Uitleg:</strong> ${escapeHtml(h.explanation)}</p></div>`).join("")}</div>`;
+ document.getElementById("again").addEventListener("click",restart);
+}
+function restart(){
+ index=0;correct=0;history=[];savedAnswers=[];
+ document.getElementById("result").classList.add("hidden");
+ document.getElementById("quiz").classList.remove("hidden");
+ render();
+}
+submitBtn.addEventListener("click",submit);
+nextBtn.addEventListener("click",()=>{if(index<questions.length-1){index++;render();}else finish();});
+document.getElementById("previous").addEventListener("click",()=>{if(index>0){index--;render();}});
+document.getElementById("restart").addEventListener("click",restart);
+render();
+</script>
+</body>
+</html>
