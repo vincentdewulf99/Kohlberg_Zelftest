@@ -118,16 +118,19 @@ const questions = [
  ],why:"De drie niveaus verschillen in wat de basis vormt voor morele beslissingen."}
 ];
 
-let index=0, correct=0, locked=false, history=[], savedAnswers=[];
+let index=0, correct=0, history=[], savedAnswers=[];
 const area=document.getElementById("question-area"), errorBox=document.getElementById("error");
-const submitBtn=document.getElementById("submit"), nextBtn=document.getElementById("next");
+const submitBtn=document.getElementById("submit");
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){
- locked=false;errorBox.textContent="";submitBtn.classList.remove("hidden");nextBtn.classList.add("hidden");
+ errorBox.textContent="";
+ submitBtn.classList.remove("hidden");
+ submitBtn.textContent=index===questions.length-1?"Antwoorden indienen":"Volgende vraag";
+ document.getElementById("next").classList.add("hidden");
  document.getElementById("previous").classList.toggle("hidden",index===0);
  const q=questions[index];
  document.getElementById("counter").textContent=`Vraag ${index+1} van ${questions.length}`;
- document.getElementById("score-live").textContent=`${history.length} beantwoord`;
+ document.getElementById("score-live").textContent=`${savedAnswers.filter(a=>a!==undefined).length} ingevuld`;
  document.getElementById("progress").style.width=`${index/questions.length*100}%`;
  let content=`<div class="tag">${escapeHtml(q.type)}</div><h2>${escapeHtml(q.q)}</h2>`;
  if(q.type==="Meerkeuze"){
@@ -153,48 +156,57 @@ function render(){
  const saved=savedAnswers[index];
  if(saved!==undefined){
   if(q.type==="Verbinding"){
-   saved.forEach((v,i)=>{const el=area.querySelector(`[name="match-${i}"]`);if(el)el.value=String(v);});
-  }else{
+   saved.forEach((v,i)=>{const el=area.querySelector(`[name="match-${i}"]`);if(el && v!==null)el.value=String(v);});
+  }else if(saved!==null){
    const el=area.querySelector(`input[name="answer"][value="${String(saved)}"]`);
    if(el)el.checked=true;
   }
-  area.querySelectorAll("input,select").forEach(el=>el.disabled=true);
-  locked=true;submitBtn.classList.add("hidden");nextBtn.classList.remove("hidden");
-  nextBtn.textContent=index===questions.length-1?"Bekijk resultaat":"Volgende vraag";
  }
 }
 function selectedAnswer(q){
  if(q.type==="Meerkeuze"){const v=document.querySelector('input[name="answer"]:checked');return v?Number(v.value):null;}
  if(q.type==="Waar / niet waar"){const v=document.querySelector('input[name="answer"]:checked');return v?v.value==="true":null;}
- return q.pairs.map((_,i)=>{const el=document.querySelector(`[name="match-${i}"]`);return el.value===""?null:Number(el.value);});
+ return q.pairs.map((_,i)=>{const el=document.querySelector(`[name="match-${i}"]`);return el && el.value!==""?Number(el.value):null;});
+}
+function saveCurrentAnswer(){
+ savedAnswers[index]=selectedAnswer(questions[index]);
 }
 function submit(){
- if(locked)return;
  const q=questions[index], answer=selectedAnswer(q);
  if(answer===null || (Array.isArray(answer)&&answer.some(v=>v===null))){errorBox.textContent="Vul eerst alle onderdelen van deze vraag in.";return;}
  if(Array.isArray(answer)&&new Set(answer).size!==answer.length){errorBox.textContent="Gebruik elke omschrijving maar één keer. Controleer je verbindingen.";return;}
- let isCorrect=false, userAnswer="", correctAnswer="";
- if(q.type==="Meerkeuze"){
-  isCorrect=answer===q.a;
-  userAnswer=q.opts[answer];
-  correctAnswer=q.opts[q.a];
- }else if(q.type==="Waar / niet waar"){
-  isCorrect=answer===q.a;
-  userAnswer=answer?"Waar":"Niet waar";
-  correctAnswer=q.a?"Waar":"Niet waar";
- }else{
-  isCorrect=answer.every((v,i)=>v===i);
-  userAnswer=q.pairs.map((p,i)=>`${p[0]} → ${q.pairs[answer[i]][1]}`).join("; ");
-  correctAnswer=q.pairs.map(p=>`${p[0]} → ${p[1]}`).join("; ");
- }
- if(isCorrect)correct++;
- history.push({question:q.q,correct:isCorrect,explanation:q.why,userAnswer,correctAnswer,type:q.type});
  savedAnswers[index]=answer;
- locked=true;
- document.querySelectorAll("input,select").forEach(el=>el.disabled=true);
- document.getElementById("score-live").textContent=`${history.length} beantwoord`;
- submitBtn.classList.add("hidden");nextBtn.classList.remove("hidden");
- nextBtn.textContent=index===questions.length-1?"Bekijk resultaat":"Volgende vraag";
+
+ // Tot en met de voorlaatste vraag ga je verder zonder officieel in te dienen.
+ if(index<questions.length-1){
+  index++;
+  render();
+  return;
+ }
+
+ // Pas na de laatste vraag worden alle antwoorden nagekeken.
+ history=[];
+ correct=0;
+ questions.forEach((question,i)=>{
+  const userAnswerValue=savedAnswers[i];
+  let isCorrect=false, userAnswer="", correctAnswer="";
+  if(question.type==="Meerkeuze"){
+   isCorrect=userAnswerValue===question.a;
+   userAnswer=question.opts[userAnswerValue];
+   correctAnswer=question.opts[question.a];
+  }else if(question.type==="Waar / niet waar"){
+   isCorrect=userAnswerValue===question.a;
+   userAnswer=userAnswerValue?"Waar":"Niet waar";
+   correctAnswer=question.a?"Waar":"Niet waar";
+  }else{
+   isCorrect=userAnswerValue.every((v,j)=>v===j);
+   userAnswer=question.pairs.map((p,j)=>`${p[0]} → ${question.pairs[userAnswerValue[j]][1]}`).join("; ");
+   correctAnswer=question.pairs.map(p=>`${p[0]} → ${p[1]}`).join("; ");
+  }
+  if(isCorrect)correct++;
+  history.push({question:question.q,correct:isCorrect,explanation:question.why,userAnswer,correctAnswer,type:question.type});
+ });
+ finish();
 }
 function finish(){
  document.getElementById("quiz").classList.add("hidden");
@@ -211,8 +223,13 @@ function restart(){
  render();
 }
 submitBtn.addEventListener("click",submit);
-nextBtn.addEventListener("click",()=>{if(index<questions.length-1){index++;render();}else finish();});
-document.getElementById("previous").addEventListener("click",()=>{if(index>0){index--;render();}});
+document.getElementById("previous").addEventListener("click",()=>{
+ if(index>0){
+  saveCurrentAnswer();
+  index--;
+  render();
+ }
+});
 document.getElementById("restart").addEventListener("click",restart);
 render();
 </script>
